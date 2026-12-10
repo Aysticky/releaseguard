@@ -32,7 +32,7 @@ jobs:
 
       - name: Run release contract tests
         id: tests
-        continue-on-error: true
+        continue-on-error: false
         shell: bash
         run: |
           mkdir -p evidence
