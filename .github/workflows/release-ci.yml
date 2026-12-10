@@ -58,7 +58,7 @@ jobs:
 
   verify-release-contract:
     needs: release
-    if: ${{ false }}
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -72,16 +72,16 @@ jobs:
         shell: bash
         run: |
           endpoint="repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts"
-          actual=TODO
-          expected=TODO
-          status=TODO
-          if [[ "$PROFILE" == TODO ]]; then
-            expected=TODO
-            status=TODO
+          actual=$(gh api --paginate "$endpoint" --jq '.artifacts[].name' | sort)
+          expected=test-diagnostics
+          status=failure
+          if [[ "$PROFILE" == valid ]]; then
+            expected=$(printf '%s\n' release-candidate test-diagnostics)
+            status=success
           fi
           printf 'Expected result: %s\nActual result: %s\n' "$status" "$RESULT"
           printf 'Expected artifacts:\n%s\nActual artifacts:\n%s\n' "$expected" "$actual"
-          if true; then
+          if [[ "$RESULT" != "$status" || "$actual" != "$expected" ]]; then
             echo '::error::Release contract mismatch'
             exit 1
           fi
