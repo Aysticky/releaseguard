@@ -1,0 +1,8 @@
+{
+  "service": "order-api",
+  "request_timeout_seconds": 4,
+  "max_retries": 2,
+  "retry_backoff_seconds": 1,
+  "request_budget_seconds": 20,
+  "replicas": 3
+}

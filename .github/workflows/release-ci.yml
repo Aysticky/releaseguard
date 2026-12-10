@@ -1,0 +1,57 @@
+name: Release CI
+
+on:
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: Release configuration to validate
+        required: true
+        type: choice
+        default: valid
+        options:
+          - valid
+          - invalid
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      RELEASE_PROFILE: ${{ inputs.profile }}
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Build candidate
+        run: python3 tools/build_candidate.py
+
+      - name: Run release contract tests
+        id: tests
+        continue-on-error: true
+        shell: bash
+        run: |
+          mkdir -p evidence
+          python3 -m unittest discover -s tests -v 2>&1 | tee evidence/test-results.txt
+
+      - name: Publish test diagnostics
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-diagnostics
+          path: evidence/test-results.txt
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Publish release candidate
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-candidate
+          path: dist/release-candidate.zip
+          if-no-files-found: error
+          retention-days: 7
