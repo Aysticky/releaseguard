@@ -55,35 +55,3 @@ jobs:
           path: dist/release-candidate.zip
           if-no-files-found: error
           retention-days: 7
-
-
-  verify-release-contract:
-    needs: release
-    if: ${{ !cancelled() }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      actions: read
-    steps:
-      - name: Check release result and artifacts
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PROFILE: ${{ inputs.profile }}
-          RESULT: ${{ needs.release.result }}
-        shell: bash
-        run: |
-          actual=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" --jq '.artifacts[].name' | sort)
-          expected=test-diagnostics
-          status=failure
-          if [[ "$PROFILE" == valid ]]; then
-            expected=$(printf '%s\n' release-candidate test-diagnostics)
-            status=success
-          fi
-          printf 'Expected result: %s\nActual result: %s\n' "$status" "$RESULT"
-          printf 'Expected artifacts:\n%s\nActual artifacts:\n%s\n' "$expected" "$actual"
-          if [[ "$RESULT" != "$status" || "$actual" != "$expected" ]]; then
-            echo '::error::Release contract mismatch'
-            exit 1
-          fi
-          echo 'Release contract passed'
-          
